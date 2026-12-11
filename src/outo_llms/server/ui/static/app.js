@@ -240,6 +240,27 @@
     return element;
   }
 
+  // Inline stroke icon in the FlatPlanet style: one 24px viewBox, no fill.
+  function icon(className, shapes) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    setAttributes(svg, {
+      class: className,
+      viewBox: "0 0 24 24",
+      width: "20",
+      height: "20",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2.5",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    });
+    shapes.forEach(([tagName, attributes]) => {
+      svg.append(setAttributes(document.createElementNS("http://www.w3.org/2000/svg", tagName), attributes));
+    });
+    return svg;
+  }
+
   function setAttributes(element, attributes) {
     Object.entries(attributes).forEach(([name, value]) => {
       if (value !== null && value !== undefined) {
@@ -316,18 +337,18 @@
   }
 
   function renderLimitChips(limits, emptyText = "No limits set") {
-    const wrap = node("div", "limit-chips");
+    const wrap = node("div", "fp-row fp-row--tight");
     const set = LIMIT_PERIODS.filter((period) => extractLimitValue(limits, period) !== null);
     if (!set.length) {
-      wrap.append(node("span", "muted-copy limit-chips__empty", emptyText));
+      wrap.append(node("span", "fp-text-sm fp-text-muted", emptyText));
       return wrap;
     }
     set.forEach((period) => {
       const value = extractLimitValue(limits, period);
-      const chip = node("span", "limit-chip");
+      const chip = node("span", "fp-tag");
       chip.append(
-        node("span", "limit-chip__label", LIMIT_LABELS[period]),
-        node("span", "limit-chip__value", formatNumber(value)),
+        node("span", "fp-text-muted", LIMIT_LABELS[period]),
+        node("span", "fp-text-mono", formatNumber(value)),
       );
       wrap.append(chip);
     });
@@ -335,13 +356,13 @@
   }
 
   function limitsField(idPrefix, currentLimits) {
-    const fieldset = node("fieldset", "limits-fieldset");
+    const fieldset = node("fieldset", "fp-stack fp-stack--tight");
     LIMIT_PERIODS.forEach((period) => {
       const checkboxId = `${idPrefix}-${period}-enable`;
       const inputId = `${idPrefix}-${period}-value`;
       const current = extractLimitValue(currentLimits, period);
 
-      const checkbox = node("input", "limits-fieldset__checkbox");
+      const checkbox = node("input");
       setAttributes(checkbox, {
         type: "checkbox",
         id: checkboxId,
@@ -351,11 +372,11 @@
         checkbox.checked = true;
       }
 
-      const label = node("label", "limits-fieldset__period");
+      const label = node("label", "fp-check");
       setAttributes(label, { for: checkboxId });
-      label.append(node("span", "", LIMIT_LABELS[period]));
+      label.append(checkbox, node("span", "fp-check__box"), node("span", "fp-check__label", LIMIT_LABELS[period]));
 
-      const input = node("input", "text-input limits-fieldset__input");
+      const input = node("input", "fp-input");
       setAttributes(input, {
         type: "number",
         id: inputId,
@@ -369,8 +390,8 @@
         input.value = String(current);
       }
 
-      const row = node("div", "limits-fieldset__row");
-      row.append(checkbox, label, input);
+      const row = node("div", "app-limit-row");
+      row.append(label, input);
       fieldset.append(row);
     });
     return fieldset;
@@ -566,34 +587,34 @@
   }
 
   function authGate(title, description) {
-    const wrapper = node("div", "blp-window auth-gate");
-    const mark = node("div", "auth-gate__mark", "o");
-    const content = node("div", "auth-gate__content");
-    content.append(
-      node("p", "eyebrow", "AUTHENTICATION REQUIRED"),
-      node("h2", "auth-gate__title", title),
-      node("p", "auth-gate__description", description),
+    const wrapper = node("div", "blp-window fp-empty fp-shadow-none");
+    const mark = node("div", "fp-empty__icon");
+    mark.append(icon("", [["rect", { x: "5", y: "11", width: "14", height: "9" }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]]));
+    wrapper.append(mark);
+    wrapper.append(
+      node("p", "fp-kicker", "AUTHENTICATION REQUIRED"),
+      node("h2", "fp-empty__title", title),
+      node("p", "fp-empty__text", description),
     );
-    const actions = node("div", "button-row");
+    const actions = node("div", "fp-row");
     actions.append(
-      actionButton("Log in", "open-login", "button button--primary"),
-      actionButton("Sign up", "open-signup", "button button--ghost"),
+      actionButton("Log in", "open-login", "fp-btn fp-btn--primary"),
+      actionButton("Sign up", "open-signup", "fp-btn fp-btn--ghost"),
     );
-    content.append(actions);
-    wrapper.append(mark, content);
+    wrapper.append(actions);
     return wrapper;
   }
 
-  function actionButton(label, action, className = "button button--ghost") {
+  function actionButton(label, action, className = "fp-btn fp-btn--ghost") {
     const button = node("button", className, label);
     setAttributes(button, { type: "button", "data-action": action });
     return button;
   }
 
   function pageHeader(eyebrow, title, description, action = null) {
-    const header = node("div", "page-header");
-    const copy = node("div", "page-header__copy");
-    copy.append(node("p", "eyebrow", eyebrow), node("h1", "page-title", title), node("p", "page-description", description));
+    const header = node("div", "fp-row fp-row--between");
+    const copy = node("div", "fp-stack fp-stack--tight");
+    copy.append(node("p", "fp-kicker", eyebrow), node("h1", "fp-text-3xl", title), node("p", "fp-text-md fp-text-muted", description));
     header.append(copy);
     if (action) {
       header.append(action);
@@ -602,16 +623,17 @@
   }
 
   function loadingState(label) {
-    const card = node("div", "state-card");
-    const spinner = node("span", "spinner");
+    const card = node("div", "fp-empty");
+    const spinner = node("span", "fp-refresh");
     setAttributes(spinner, { role: "status", "aria-label": label });
-    card.append(spinner, node("span", "state-card__label", label));
+    spinner.append(node("span", "fp-refresh__spinner"));
+    card.append(spinner, node("span", "", label));
     return card;
   }
 
   function emptyState(title, description, action = null) {
-    const card = node("div", "state-card state-card--empty");
-    card.append(node("div", "empty-mark", "—"), node("h3", "state-card__title", title), node("p", "state-card__description", description));
+    const card = node("div", "fp-empty");
+    card.append(node("h3", "fp-empty__title", title), node("p", "fp-empty__text", description));
     if (action) {
       card.append(action);
     }
@@ -619,12 +641,18 @@
   }
 
   function errorState(error, retryAction, title = "Could not load this view") {
-    const card = node("div", "state-card state-card--error");
-    const heading = node("h3", "state-card__title", title);
+    const card = node("div", "fp-empty");
+    const alert = node("div", "fp-alert fp-alert--danger");
+    const alertIcon = node("span", "fp-alert__icon");
+    alertIcon.append(icon("", [["circle", { cx: "12", cy: "12", r: "9" }], ["path", { d: "M12 8v5M12 16h.01" }]]));
+    const alertContent = node("div", "fp-alert__content");
+    const heading = node("h3", "fp-alert__title", title);
     const message = error?.network
       ? "Server unreachable. Check that outo-llms is running on this LAN and try again."
       : safeString(error?.message, "The server returned an unexpected error.");
-    card.append(node("div", "error-mark", "!"), heading, node("p", "state-card__description", message));
+    alertContent.append(heading, node("p", "", message));
+    alert.append(alertIcon, alertContent);
+    card.append(alert);
     if (retryAction) {
       card.append(retryAction);
     }
@@ -632,7 +660,7 @@
   }
 
   function retryButton(action, label = "Retry") {
-    return actionButton(label, action, "button button--ghost button--small");
+    return actionButton(label, action, "fp-btn fp-btn--ghost fp-btn--sm");
   }
 
   function renderModels() {
@@ -640,7 +668,7 @@
       return renderModelDetail();
     }
     const view = state.views.models;
-    const wrapper = node("div", "view view--models");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(
       pageHeader(
         "CATALOG",
@@ -666,10 +694,10 @@
         ),
       );
     } else {
-      const card = node("div", "blp-window card table-card model-row-card");
-      const tableWrap = node("div", "table-wrap");
-      const table = node("table", "data-table data-table--models");
-      table.append(node("caption", "sr-only", "Registered models"));
+      const card = node("div", "blp-window fp-card fp-card--flat");
+      const tableWrap = node("div", "fp-table-wrap");
+      const table = node("table", "fp-table");
+      table.append(node("caption", "fp-sr-only", "Registered models"));
       const head = node("thead");
       const headRow = node("tr");
       headRow.append(node("th", "", "Model name"));
@@ -678,40 +706,42 @@
       models.forEach((model) => {
         const modelName = safeString(isObject(model) ? model.id : "", "");
         const row = node("tr");
-        const cell = node("td", "model-row-cell");
+        const cell = node("td");
         if (modelName) {
-          const select = actionButton(modelName, "select-model", "model-row-button");
+          const select = actionButton(modelName, "select-model", "fp-btn fp-btn--sub fp-btn--sm");
           setAttributes(select, {
             "data-model-name": modelName,
             "aria-label": `View details for ${modelName}`,
           });
           cell.append(select);
         } else {
-          cell.append(node("span", "model-name", "—"));
+          cell.append(node("span", "fp-text-mono", "—"));
         }
         row.append(cell);
         body.append(row);
       });
       table.append(head, body);
       tableWrap.append(table);
-      card.append(tableWrap);
+      const tableBody = node("div", "fp-card__body fp-card__body--tight");
+      tableBody.append(tableWrap);
+      card.append(tableBody);
       wrapper.append(card);
     }
-    const hint = node("p", "hint-line");
-    hint.append(node("span", "hint-line__label", "CLI only"), node("span", "hint-line__text", "Manage models with the CLI: "), node("code", "inline-code", "outo-llms models add|list|remove"));
+    const hint = node("p", "fp-text-sm fp-text-muted");
+    hint.append(node("span", "fp-badge", "CLI only"), node("span", "", "Manage models with the CLI: "), node("code", "fp-code", "outo-llms models add|list|remove"));
     wrapper.append(hint);
     return wrapper;
   }
 
   function renderModelDetail() {
     const view = state.modelDetail;
-    const wrapper = node("div", "view view--models model-detail-view");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(
       pageHeader(
         "CATALOG",
         "Model detail",
         "Inspect this registered model and copy a request example.",
-        actionButton("Back to models", "back-models", "button button--ghost"),
+        actionButton("Back to models", "back-models", "fp-btn fp-btn--ghost"),
       ),
     );
     if (view.status === "loading" || view.status === "idle") {
@@ -719,9 +749,9 @@
       return wrapper;
     }
     if (view.status === "error") {
-      const actions = node("div", "button-row");
+      const actions = node("div", "fp-row");
       actions.append(
-        actionButton("Back to models", "back-models", "button button--ghost button--small"),
+        actionButton("Back to models", "back-models", "fp-btn fp-btn--ghost fp-btn--sm"),
         retryButton("retry-model-detail"),
       );
       const title = view.error instanceof ApiError && view.error.status === 404
@@ -737,49 +767,52 @@
         emptyState(
           "Model details unavailable",
           "The server returned no details for this model.",
-          actionButton("Back to models", "back-models", "button button--ghost button--small"),
+          actionButton("Back to models", "back-models", "fp-btn fp-btn--ghost fp-btn--sm"),
         ),
       );
       return wrapper;
     }
 
-    const content = node("div", "model-detail-content");
-    const infoCard = node("section", "blp-window card model-detail-card");
-    const heading = node("div", "card-heading");
+    const content = node("div", "fp-stack");
+    const infoCard = node("section", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
-    headingCopy.append(node("p", "eyebrow", "MODEL"), node("h2", "card-title", modelName));
+    headingCopy.append(node("p", "fp-kicker", "MODEL"), node("h2", "fp-card__title", modelName));
     const kind = safeString(model.kind, "unknown").toLowerCase();
-    heading.append(headingCopy, node("span", "status-badge status-badge--accent", kind));
-    const details = node("dl", "status-list model-detail-list");
+    heading.append(headingCopy, node("span", "fp-badge fp-badge--accent", kind));
+    const details = node("dl", "fp-kv");
     details.append(
-      node("dt", "status-list__term", "Source"),
-      node("dd", "status-list__value", safeString(model.source)),
-      node("dt", "status-list__term", "Registered"),
-      node("dd", "status-list__value", formatDate(model.created_at)),
+      node("dt", "", "Source"),
+      node("dd", "", safeString(model.source)),
+      node("dt", "", "Registered"),
+      node("dd", "", formatDate(model.created_at)),
     );
-    infoCard.append(heading, details);
+    const infoBody = node("div", "fp-card__body");
+    infoBody.append(details);
+    infoCard.append(heading, infoBody);
     content.append(infoCard, renderModelExamples(modelName));
     wrapper.append(content);
     return wrapper;
   }
 
   function renderModelExamples(modelName) {
-    const section = node("section", "blp-window card model-examples");
-    const heading = node("div", "model-examples__heading");
+    const section = node("section", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-stack fp-stack--tight");
     heading.append(
-      node("h2", "card-title", "Example requests"),
-      node("p", "muted-copy", "Copy a complete request and replace the placeholder API key."),
+      node("h2", "fp-card__title", "Example requests"),
+      node("p", "fp-text-sm fp-text-muted", "Copy a complete request and replace the placeholder API key."),
     );
-    const examples = node("div", "request-examples");
+    const examples = node("div", "fp-stack");
     modelRequestExamples(modelName).forEach((example) => {
       examples.append(renderRequestExample(example.title, example.snippet, example.streamingSnippet));
     });
-    section.append(
-      heading,
+    const sectionBody = node("div", "fp-card__body fp-stack");
+    sectionBody.append(
       examples,
-      node("p", "muted-copy", "Replace outo_sk_... with an inference API key from your workspace."),
-      node("p", "muted-copy", "Streaming requests are served as Server-Sent Events (SSE); -N disables curl buffering."),
+      node("p", "fp-text-sm fp-text-muted", "Replace outo_sk_... with an inference API key from your workspace."),
+      node("p", "fp-text-sm fp-text-muted", "Streaming requests are served as Server-Sent Events (SSE); -N disables curl buffering.")
     );
+    section.append(heading, sectionBody);
     return section;
   }
 
@@ -812,28 +845,30 @@
   }
 
   function renderRequestExample(title, snippet, streamingSnippet) {
-    const card = node("article", "blp-window card request-example");
-    const heading = node("div", "request-example__heading");
-    const copy = actionButton("Copy", "copy-snippet", "button button--ghost button--small");
+    const card = node("article", "blp-window fp-card fp-card--flat request-example");
+    const heading = node("div", "fp-card__header");
+    const copy = actionButton("Copy", "copy-snippet", "fp-btn fp-btn--ghost fp-btn--sm");
     setAttributes(copy, { "aria-label": `Copy ${title} example request` });
-    heading.append(node("h3", "card-title", title), copy);
+    heading.append(node("h3", "fp-card__title", title), copy);
 
-    const mainBlock = node("div", "request-example__snippet");
-    const mainPre = node("pre", "request-example__pre");
+    const mainBlock = node("div", "request-example__snippet fp-stack fp-stack--tight");
+    const mainPre = node("pre", "fp-code-block");
     mainPre.append(node("code", "request-example__code", snippet));
     mainBlock.append(mainPre);
 
-    const streamingBlock = node("div", "request-example__snippet request-example__snippet--streaming");
-    const streamingSubHeading = node("div", "request-example__sub-heading");
-    const streamingLabel = node("p", "eyebrow request-example__sub-label", "Streaming");
-    const streamingCopy = actionButton("Copy", "copy-snippet", "button button--ghost button--small");
+    const streamingBlock = node("div", "request-example__snippet request-example__snippet--streaming fp-stack fp-stack--tight");
+    const streamingSubHeading = node("div", "fp-row fp-row--between");
+    const streamingLabel = node("p", "fp-kicker", "Streaming");
+    const streamingCopy = actionButton("Copy", "copy-snippet", "fp-btn fp-btn--ghost fp-btn--sm");
     setAttributes(streamingCopy, { "aria-label": `Copy streaming ${title} example` });
     streamingSubHeading.append(streamingLabel, streamingCopy);
-    const streamingPre = node("pre", "request-example__pre");
+    const streamingPre = node("pre", "fp-code-block");
     streamingPre.append(node("code", "request-example__code", streamingSnippet));
     streamingBlock.append(streamingSubHeading, streamingPre);
 
-    card.append(heading, mainBlock, streamingBlock);
+    const cardBody = node("div", "fp-card__body fp-stack fp-stack--tight");
+    cardBody.append(mainBlock, streamingBlock);
+    card.append(heading, cardBody);
     return card;
   }
 
@@ -893,7 +928,7 @@
   }
 
   function renderWorkspaces() {
-    const wrapper = node("div", "view view--workspaces");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(
       pageHeader(
         "ORGANIZATION",
@@ -901,25 +936,26 @@
         "Keep inference keys, requests, and usage scoped to the work you are shipping.",
       ),
     );
-    const layout = node("div", "workspace-layout");
+    const layout = node("div", "app-split");
     layout.append(renderWorkspaceSidebar(), renderWorkspaceDetail());
     wrapper.append(layout);
     return wrapper;
   }
 
   function renderWorkspaceSidebar() {
-    const sidebar = node("aside", "blp-window card workspace-sidebar");
-    const heading = node("div", "section-heading");
-    heading.append(node("div", "section-heading__copy", "Your workspaces"), node("span", "count-badge", formatNumber(state.workspaces.length)));
-    sidebar.append(heading);
-    const list = node("div", "workspace-list");
+    const sidebar = node("aside", "blp-window fp-card fp-card--flat");
+    const body = node("div", "fp-card__body fp-stack");
+    const heading = node("div", "fp-row fp-row--between");
+    heading.append(node("div", "fp-card__title", "Your workspaces"), node("span", "fp-badge", formatNumber(state.workspaces.length)));
+    body.append(heading);
+    const list = node("div", "fp-list");
     if (!state.workspaces.length) {
-      list.append(node("p", "muted-copy", "No workspaces yet."));
+      list.append(node("p", "fp-text-sm fp-text-muted", "No workspaces yet."));
     } else {
       state.workspaces.forEach((workspace) => {
-        const item = node("button", "workspace-item");
+        const item = node("button", "fp-list__item app-list-button");
         if (workspace.name === state.selectedWorkspaceName) {
-          item.classList.add("workspace-item--active");
+          item.classList.add("fp-sub--accent");
         }
         setAttributes(item, {
           type: "button",
@@ -927,22 +963,25 @@
           "data-workspace-name": workspace.name,
           "aria-current": workspace.name === state.selectedWorkspaceName ? "true" : "false",
         });
-        const name = node("span", "workspace-item__name", workspace.name);
+        const itemCopy = node("span", "fp-list__content");
+        const name = node("span", "fp-list__title", workspace.name);
         const metaText = workspace.name === state.currentWorkspaceName ? "Usage context" : formatDate(workspace.created_at);
-        item.append(name, node("span", "workspace-item__meta", metaText));
+        itemCopy.append(name, node("span", "fp-list__meta", metaText));
+        item.append(itemCopy);
         list.append(item);
       });
     }
-    sidebar.append(list, node("div", "section-divider"), createWorkspaceForm());
+    body.append(list, node("div", "fp-divider"), createWorkspaceForm());
+    sidebar.append(body);
     return sidebar;
   }
 
   function createWorkspaceForm() {
-    const form = node("form", "stack-form");
+    const form = node("form", "fp-stack");
     setAttributes(form, { "data-form": "create-workspace", novalidate: "" });
-    const heading = node("div", "form-heading", "Create workspace");
+    const heading = node("div", "fp-text-xs fp-text-uppercase fp-text-muted", "Create workspace");
     const field = formField("workspace-name", "Name", "e.g. experiments", "text", true, 64);
-    const submit = node("button", "button button--primary button--full", state.busyAction === "create-workspace" ? "Creating\u2026" : "Create workspace");
+    const submit = node("button", "fp-btn fp-btn--primary fp-btn--block", state.busyAction === "create-workspace" ? "Creating\u2026" : "Create workspace");
     setAttributes(submit, { type: "submit", disabled: state.busyAction === "create-workspace" ? "" : null });
     form.append(heading, field, submit);
     if (state.workspaceFormError) {
@@ -952,70 +991,74 @@
   }
 
   function renderWorkspaceDetail() {
-    const detail = node("section", "workspace-detail");
+    const detail = node("section");
     const selected = state.workspaces.find((workspace) => workspace.name === state.selectedWorkspaceName);
     if (!selected) {
       detail.append(emptyState("Select a workspace", "Choose a workspace from the list to manage its inference keys and usage."));
       return detail;
     }
-    const header = node("div", "workspace-detail__header");
+    const header = node("div", "fp-stack fp-stack--tight");
     const copy = node("div");
-    copy.append(node("p", "eyebrow", "WORKSPACE"), node("h2", "workspace-detail__title", selected.name), node("p", "muted-copy", `Created ${formatDate(selected.created_at)}`));
+    copy.append(node("p", "fp-kicker", "WORKSPACE"), node("h2", "fp-text-xl", selected.name), node("p", "fp-text-sm fp-text-muted", `Created ${formatDate(selected.created_at)}`));
     header.append(copy);
     detail.append(header, renderWorkspaceLimitsCard(selected), renderKeysCard(selected.name), renderUsageCard());
     return detail;
   }
 
   function renderWorkspaceLimitsCard(workspace) {
-    const card = node("div", "blp-window card workspace-limits-card");
-    const heading = node("div", "card-heading");
+    const card = node("div", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
     headingCopy.append(
-      node("p", "eyebrow", "QUOTAS"),
-      node("h3", "card-title", "Workspace token limits"),
-      node("p", "card-description", "Tokens counted across every inference call in this workspace. Unset periods are unlimited."),
+      node("p", "fp-kicker", "QUOTAS"),
+      node("h3", "fp-card__title", "Workspace token limits"),
+      node("p", "fp-text-sm fp-text-muted", "Tokens counted across every inference call in this workspace. Unset periods are unlimited."),
     );
-    const edit = actionButton("Edit limits", "edit-workspace-limits", "button button--ghost button--small");
+    const edit = actionButton("Edit limits", "edit-workspace-limits", "fp-btn fp-btn--ghost fp-btn--sm");
     setAttributes(edit, { "data-workspace-name": workspace.name });
     heading.append(headingCopy, edit);
-    card.append(heading, renderLimitChips(workspace.limits, "No workspace limits set"));
+    const cardBody = node("div", "fp-card__body");
+    cardBody.append(renderLimitChips(workspace.limits, "No workspace limits set"));
+    card.append(heading, cardBody);
     return card;
   }
 
   function renderKeysCard(workspaceName) {
-    const card = node("div", "blp-window card keys-card");
-    const heading = node("div", "card-heading");
+    const card = node("div", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
     headingCopy.append(
-      node("p", "eyebrow", "ACCESS"),
-      node("h3", "card-title", "Inference API keys"),
-      node("p", "card-description", "Use these keys as Bearer tokens for /v1/messages and other inference endpoints."),
-      node("p", "card-description", "Keys you created in this browser can be copied again; keys created elsewhere were shown once."),
+      node("p", "fp-kicker", "ACCESS"),
+      node("h3", "fp-card__title", "Inference API keys"),
+      node("p", "fp-text-sm fp-text-muted", "Use these keys as Bearer tokens for /v1/messages and other inference endpoints."),
+      node("p", "fp-text-sm fp-text-muted", "Keys you created in this browser can be copied again; keys created elsewhere were shown once."),
     );
     heading.append(headingCopy);
     card.append(heading);
+    const cardBody = node("div", "fp-card__body fp-stack");
 
     const data = state.workspaceData;
     if (data.keysStatus === "loading" || data.keysStatus === "idle") {
-      card.append(loadingState("Loading inference API keys"));
+      cardBody.append(loadingState("Loading inference API keys"));
     } else if (data.keysStatus === "error") {
-      card.append(errorState(data.keysError, retryButton("retry-workspace", "Retry keys"), "Could not load inference API keys"));
+      cardBody.append(errorState(data.keysError, retryButton("retry-workspace", "Retry keys"), "Could not load inference API keys"));
     } else {
       const keys = Array.isArray(data.keys) ? data.keys : [];
       if (!keys.length) {
-        card.append(emptyState("No inference API keys in this workspace", "Create an inference key for a local app or integration."));
+        cardBody.append(emptyState("No inference API keys in this workspace", "Create an inference key for a local app or integration."));
       } else {
-        card.append(renderKeysTable(keys));
+        cardBody.append(renderKeysTable(keys));
       }
     }
-    card.append(node("div", "section-divider"), createKeyForm(workspaceName));
+    cardBody.append(node("div", "fp-divider"), createKeyForm(workspaceName));
+    card.append(cardBody);
     return card;
   }
 
   function renderKeysTable(keys) {
-    const wrap = node("div", "table-wrap");
-    const table = node("table", "data-table data-table--keys");
-    table.append(node("caption", "sr-only", "Workspace inference API keys"));
+    const wrap = node("div", "fp-table-wrap");
+    const table = node("table", "fp-table");
+    table.append(node("caption", "fp-sr-only", "Workspace inference API keys"));
     const head = node("thead");
     const row = node("tr");
     ["Label", "Created", "Status", "Limits", ""].forEach((label) => row.append(node("th", "", label)));
@@ -1027,36 +1070,36 @@
       const id = isObject(key) ? key.id : "";
       const revoked = Boolean(isObject(key) && key.revoked);
       const cachedKey = getCachedInferenceKey(id);
-      const status = node("span", revoked ? "status-badge status-badge--muted" : "status-badge status-badge--success", revoked ? "Revoked" : "Active");
+      const status = node("span", revoked ? "fp-badge fp-badge--neutral fp-badge--dot" : "fp-badge fp-badge--success fp-badge--dot", revoked ? "Revoked" : "Active");
       const keyCell = node("td");
-      keyCell.append(node("span", "key-label", label));
+      keyCell.append(node("span", "fp-text-mono", label));
       if (cachedKey) {
-        const copy = actionButton("Copy key", "copy-cached-key", "button button--ghost button--small key-copy-control");
+        const copy = actionButton("Copy key", "copy-cached-key", "fp-btn fp-btn--sub fp-btn--sm");
         setAttributes(copy, {
           "data-key-id": id,
           "aria-label": `Copy ${label} inference API key`,
         });
         keyCell.append(copy);
       } else {
-        keyCell.append(node("span", "muted-copy key-copy-note", "Shown once at creation. Lost it? Revoke and recreate."));
+        keyCell.append(node("span", "fp-text-xs fp-text-muted", "Shown once at creation. Lost it? Revoke and recreate."));
       }
-      const limitsCell = node("td", "key-limits-cell");
+      const limitsCell = node("td");
       limitsCell.append(renderLimitChips(isObject(key) ? key.limits : null, "—"));
-      const actionCell = node("td", "table-actions");
-      const actionRow = node("div", "table-actions__row");
+      const actionCell = node("td");
+      const actionRow = node("div", "fp-row fp-row--tight");
       if (!revoked) {
-        const edit = actionButton("Edit limits", "edit-key-limits", "button button--ghost button--small");
+        const edit = actionButton("Edit limits", "edit-key-limits", "fp-btn fp-btn--ghost fp-btn--sm");
         setAttributes(edit, {
           "data-key-id": id,
           "data-workspace-name": state.selectedWorkspaceName,
           "aria-label": `Edit limits for ${label}`,
         });
         actionRow.append(edit);
-        const revoke = actionButton("Revoke", "revoke-key", "button button--danger-ghost button--small");
+        const revoke = actionButton("Revoke", "revoke-key", "fp-btn fp-btn--danger fp-btn--sm");
         setAttributes(revoke, { "data-key-id": id, "data-workspace-name": state.selectedWorkspaceName });
         actionRow.append(revoke);
       } else {
-        actionRow.append(node("span", "muted-copy", "\u2014"));
+        actionRow.append(node("span", "fp-text-sm fp-text-muted", "\u2014"));
       }
       actionCell.append(actionRow);
       item.append(keyCell, node("td", "", formatDate(isObject(key) ? key.created_at : "")), node("td", "", status), limitsCell, actionCell);
@@ -1068,13 +1111,13 @@
   }
 
   function createKeyForm(workspaceName) {
-    const form = node("form", "stack-form");
+    const form = node("form", "fp-stack");
     setAttributes(form, { "data-form": "create-key", novalidate: "" });
-    const heading = node("div", "form-heading", "Create inference key");
+    const heading = node("div", "fp-text-xs fp-text-uppercase fp-text-muted", "Create inference key");
     const field = formField("key-label", "Label", "Optional", "text", false, 120);
-    const limitsHeading = node("p", "limits-heading", "Token limits (optional)");
+    const limitsHeading = node("p", "fp-field__label", "Token limits (optional)");
     const limits = limitsField("key-limit", null);
-    const submit = node("button", "button button--primary button--full", state.busyAction === "create-key" ? "Issuing\u2026" : "Create inference key");
+    const submit = node("button", "fp-btn fp-btn--secondary fp-btn--block", state.busyAction === "create-key" ? "Issuing\u2026" : "Create inference key");
     setAttributes(submit, { type: "submit", disabled: state.busyAction === "create-key" ? "" : null, "data-workspace-name": workspaceName });
     form.append(heading, field, limitsHeading, limits, submit);
     if (state.keyFormError) {
@@ -1093,9 +1136,9 @@
     minLength = null,
     autocomplete = "off",
   ) {
-    const field = node("label", "form-field");
-    field.append(node("span", "form-field__label", labelText));
-    const input = node("input", "text-input");
+    const field = node("label", "fp-field");
+    field.append(node("span", "fp-field__label", labelText));
+    const input = node("input", "fp-input");
     setAttributes(input, {
       id,
       name: id,
@@ -1114,34 +1157,36 @@
     const message = error?.network
       ? "Server unreachable. Check the connection and try again."
       : safeString(error?.message, "Please check the form and try again.");
-    return node("p", "form-error", message);
+    return node("p", "fp-field__error", message);
   }
 
   function renderUsageCard() {
-    const card = node("div", "blp-window card usage-card");
-    const heading = node("div", "card-heading");
+    const card = node("div", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const copy = node("div");
-    copy.append(node("p", "eyebrow", "METERING"), node("h3", "card-title", "Usage summary"), node("p", "card-description", "Totals returned for the current workspace context."));
+    copy.append(node("p", "fp-kicker", "METERING"), node("h3", "fp-card__title", "Usage summary"), node("p", "fp-text-sm fp-text-muted", "Totals returned for the current workspace context."));
     heading.append(copy);
     card.append(heading);
+    const cardBody = node("div", "fp-card__body fp-stack");
+    card.append(cardBody);
     const data = state.workspaceData;
     if (data.usageStatus === "loading" || data.usageStatus === "idle") {
-      card.append(loadingState("Loading usage"));
+      cardBody.append(loadingState("Loading usage"));
       return card;
     }
     if (data.usageStatus === "error") {
-      card.append(errorState(data.usageError, retryButton("retry-workspace", "Retry usage"), "Could not load usage"));
+      cardBody.append(errorState(data.usageError, retryButton("retry-workspace", "Retry usage"), "Could not load usage"));
       return card;
     }
     const usage = isObject(data.usage) ? data.usage : {};
-    const summary = node("div", "metric-grid");
+    const summary = node("div", "fp-grid fp-grid--2");
     summary.append(metric("Requests", formatNumber(usage.total_requests)), metric("Total tokens", formatNumber(usage.total_tokens)));
-    card.append(node("p", "usage-context", `Usage workspace: ${safeString(usage.workspace, "Unavailable")}`), summary);
+    cardBody.append(node("p", "fp-text-sm fp-text-muted", `Usage workspace: ${safeString(usage.workspace, "Unavailable")}`), summary);
     const models = Array.isArray(usage.by_model) ? usage.by_model : [];
     if (models.length) {
-      const tableWrap = node("div", "table-wrap table-wrap--usage");
-      const table = node("table", "data-table");
-      table.append(node("caption", "sr-only", "Usage by model"));
+      const tableWrap = node("div", "fp-table-wrap");
+      const table = node("table", "fp-table");
+      table.append(node("caption", "fp-sr-only", "Usage by model"));
       const head = node("thead");
       const row = node("tr");
       ["Model", "Requests", "Prompt", "Completion", "Tokens"].forEach((label) => row.append(node("th", "", label)));
@@ -1150,26 +1195,26 @@
       models.forEach((model) => {
         const modelRow = node("tr");
         modelRow.append(
-          node("td", "model-name", safeString(model?.model)),
-          node("td", "numeric-cell", formatNumber(model?.requests)),
-          node("td", "numeric-cell", formatNumber(model?.prompt_tokens)),
-          node("td", "numeric-cell", formatNumber(model?.completion_tokens)),
-          node("td", "numeric-cell", formatNumber(model?.total_tokens)),
+          node("td", "fp-text-mono", safeString(model?.model)),
+          node("td", "fp-table__num", formatNumber(model?.requests)),
+          node("td", "fp-table__num", formatNumber(model?.prompt_tokens)),
+          node("td", "fp-table__num", formatNumber(model?.completion_tokens)),
+          node("td", "fp-table__num", formatNumber(model?.total_tokens)),
         );
         body.append(modelRow);
       });
       table.append(head, body);
       tableWrap.append(table);
-      card.append(tableWrap);
+      cardBody.append(tableWrap);
     } else {
-      card.append(node("p", "muted-copy usage-empty", "No model usage recorded yet."));
+      cardBody.append(node("p", "fp-text-sm fp-text-muted", "No model usage recorded yet."));
     }
     return card;
   }
 
   function metric(label, value) {
-    const item = node("div", "metric");
-    item.append(node("span", "metric__label", label), node("strong", "metric__value", value));
+    const item = node("div", "fp-stat");
+    item.append(node("span", "fp-stat__label", label), node("strong", "fp-stat__value", value));
     return item;
   }
 
@@ -1232,7 +1277,7 @@
 
   function renderStatus() {
     const view = state.views.status;
-    const wrapper = node("div", "view view--status");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(
       pageHeader(
         "OPERATIONS",
@@ -1254,11 +1299,11 @@
     const engine = isObject(payload.engine) ? payload.engine : {};
     const counts = isObject(payload.counts) ? payload.counts : {};
     const version = safeString(payload.version, "Unknown");
-    const intro = node("div", "status-intro");
-    intro.append(node("span", "status-intro__label", "API version"), node("strong", "status-intro__value", version));
+    const intro = node("div", "fp-stat");
+    intro.append(node("span", "fp-stat__label", "API version"), node("strong", "fp-stat__value", version));
     wrapper.append(intro);
 
-    const grid = node("div", "status-grid");
+    const grid = node("div", "fp-grid fp-grid--3");
     grid.append(
       statusCard("Server", "NETWORK", [
         ["Host", server.host],
@@ -1278,12 +1323,14 @@
   }
 
   function statusCard(title, eyebrow, fields) {
-    const card = node("div", "blp-window card status-card");
-    card.append(node("p", "eyebrow", eyebrow), node("h2", "card-title", title));
-    const list = node("dl", "status-list");
+    const card = node("div", "blp-window fp-card fp-card--flat");
+    const cardBody = node("div", "fp-card__body fp-stack");
+    card.append(cardBody);
+    cardBody.append(node("p", "fp-kicker", eyebrow), node("h2", "fp-card__title", title));
+    const list = node("dl", "fp-kv");
     fields.forEach(([label, value]) => {
-      const term = node("dt", "status-list__term", label);
-      const definition = node("dd", "status-list__value");
+      const term = node("dt", "", label);
+      const definition = node("dd", "");
       if (value instanceof HTMLElement) {
         definition.append(value);
       } else {
@@ -1291,7 +1338,7 @@
       }
       list.append(term, definition);
     });
-    card.append(list);
+    cardBody.append(list);
     return card;
   }
 
@@ -1304,9 +1351,10 @@
       ["Port", engine.port],
       ["Base URL", engine.base_url],
     ]);
-    const running = node("div", "engine-state");
-    running.append(node("span", "engine-state__label", "Process"), statusBadge(Boolean(engine.running), "Running", "Stopped"));
-    card.insertBefore(running, card.querySelector(".status-list"));
+    const running = node("div", "fp-row");
+    running.append(node("span", "fp-text-sm fp-text-muted", "Process"), statusBadge(Boolean(engine.running), "Running", "Stopped"));
+    const cardBody = card.querySelector(".fp-card__body");
+    cardBody.insertBefore(running, cardBody.querySelector(".fp-kv"));
     return card;
   }
 
@@ -1315,7 +1363,7 @@
   }
 
   function statusBadge(value, positive, negative) {
-    return node("span", value ? "status-badge status-badge--success" : "status-badge status-badge--muted", value ? positive : negative);
+    return node("span", value ? "fp-badge fp-badge--success fp-badge--dot" : "fp-badge fp-badge--neutral fp-badge--dot", value ? positive : negative);
   }
 
   async function loadView(viewName) {
@@ -1351,13 +1399,15 @@
   }
 
   function renderPasswordCard() {
-    const card = node("div", "blp-window card context-card password-card");
-    card.append(
-      node("p", "eyebrow", "SECURITY"),
-      node("h2", "card-title", "Change password"),
-      node("p", "card-description", "Use at least 8 characters for your new password."),
+    const card = node("div", "blp-window fp-card fp-card--flat");
+    const cardBody = node("div", "fp-card__body fp-stack");
+    card.append(cardBody);
+    cardBody.append(
+      node("p", "fp-kicker", "SECURITY"),
+      node("h2", "fp-card__title", "Change password"),
+      node("p", "fp-text-sm fp-text-muted", "Use at least 8 characters for your new password."),
     );
-    const form = node("form", "stack-form modal-form");
+    const form = node("form", "fp-stack");
     setAttributes(form, { "data-form": "change-password", novalidate: "" });
     form.append(
       formField("current_password", "Current password", "Enter current password", "password", true, 256, 8, "current-password"),
@@ -1365,18 +1415,18 @@
       formField("confirm_password", "Confirm new password", "Enter the new password again", "password", true, 256, 8, "new-password"),
     );
     const busy = state.busyAction === "change-password";
-    const submit = node("button", "button button--primary button--full", busy ? "Changing\u2026" : "Change password");
+    const submit = node("button", "fp-btn fp-btn--primary fp-btn--block", busy ? "Changing\u2026" : "Change password");
     setAttributes(submit, { type: "submit", disabled: busy ? "" : null });
     form.append(submit);
     if (state.passwordFormError) {
       form.append(formError(state.passwordFormError));
     }
-    card.append(form);
+    cardBody.append(form);
     return card;
   }
 
   function renderProfile() {
-    const wrapper = node("div", "view view--profile");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(pageHeader("ACCOUNT", "Profile", "Manage your account identity, workspaces, and password."));
     if (state.userStatus === "loading" || state.userStatus === "idle") {
       wrapper.append(loadingState("Loading profile"));
@@ -1387,30 +1437,34 @@
       return wrapper;
     }
     const user = state.user || {};
-    const content = node("div", "profile-grid");
-    const identity = node("div", "blp-window card identity-card");
-    identity.append(node("p", "eyebrow", "IDENTITY"), node("h2", "card-title", safeString(user.username, "User")));
-    const identityList = node("dl", "status-list");
-    identityList.append(node("dt", "status-list__term", "Username"), node("dd", "status-list__value", safeString(user.username, "User")), node("dt", "status-list__term", "User ID"), node("dd", "status-list__value", safeString(user.user_id)));
-    identity.append(identityList);
+    const content = node("div", "fp-grid fp-grid--2");
+    const identity = node("div", "blp-window fp-card fp-card--flat");
+    const identityBody = node("div", "fp-card__body fp-stack");
+    identity.append(identityBody);
+    identityBody.append(node("p", "fp-kicker", "IDENTITY"), node("h2", "fp-card__title", safeString(user.username, "User")));
+    const identityList = node("dl", "fp-kv");
+    identityList.append(node("dt", "", "Username"), node("dd", "", safeString(user.username, "User")), node("dt", "", "User ID"), node("dd", "", safeString(user.user_id)));
+    identityBody.append(identityList);
 
-    const workspaceCard = node("div", "blp-window card profile-workspaces-card");
-    const workspaceHeading = node("div", "card-heading");
-    workspaceHeading.append(node("div", "card-heading__copy", "Your workspaces"), node("span", "count-badge", formatNumber(state.workspaces.length)));
-    workspaceCard.append(node("p", "eyebrow", "ACCESS"), workspaceHeading);
-    const workspaceList = node("ul", "profile-workspace-list");
+    const workspaceCard = node("div", "blp-window fp-card fp-card--flat");
+    const workspaceBody = node("div", "fp-card__body fp-stack");
+    workspaceCard.append(workspaceBody);
+    const workspaceHeading = node("div", "fp-card__header");
+    workspaceHeading.append(node("div", "fp-card__title", "Your workspaces"), node("span", "fp-badge", formatNumber(state.workspaces.length)));
+    workspaceBody.append(node("p", "fp-kicker", "ACCESS"), workspaceHeading);
+    const workspaceList = node("ul", "fp-list");
     if (!state.workspaces.length) {
-      workspaceList.append(node("li", "muted-copy", "No workspaces available."));
+      workspaceList.append(node("li", "fp-text-sm fp-text-muted", "No workspaces available."));
     } else {
       state.workspaces.forEach((workspace) => {
-        const item = node("li", "profile-workspace-item");
-        const copy = node("div");
-        copy.append(node("strong", "profile-workspace-item__name", workspace.name), node("span", "profile-workspace-item__meta", `Created ${formatDate(workspace.created_at)}`));
+        const item = node("li", "fp-list__item");
+        const copy = node("div", "fp-list__content");
+        copy.append(node("strong", "fp-list__title", workspace.name), node("span", "fp-list__meta", `Created ${formatDate(workspace.created_at)}`));
         item.append(copy);
         workspaceList.append(item);
       });
     }
-    workspaceCard.append(workspaceList);
+    workspaceBody.append(workspaceList);
 
     content.append(identity, workspaceCard, renderPasswordCard());
     wrapper.append(content);
@@ -1418,11 +1472,12 @@
   }
 
   function render() {
-    elements.nav.querySelectorAll(".nav-tab").forEach((tab) => {
+    elements.nav.querySelectorAll(".fp-navbar__link").forEach((tab) => {
       tab.setAttribute(
         "aria-selected",
         tab.dataset.view === state.activeView ? "true" : "false"
       );
+      tab.classList.toggle("is-active", tab.dataset.view === state.activeView);
     });
     elements.viewRoot.classList.toggle(
       "view-root--refresh",
@@ -1489,10 +1544,18 @@
     state.notices.forEach((notice) => {
       let entry = toastElements.get(notice.id);
       if (!entry) {
-        const el = node("div", `blp-window toast toast--${notice.tone}`);
+        const el = node("div", `fp-toast fp-toast--${notice.tone}`);
         el.dataset.noticeId = String(notice.id);
         el.setAttribute("role", "status");
-        el.append(node("span", "toast__dot"), node("span", "toast__message", notice.message));
+        const toastIcon = node("span", "fp-toast__icon");
+        toastIcon.append(
+          notice.tone === "success"
+            ? icon("", [["path", { d: "M20 6L9 17l-5-5" }]])
+            : icon("", [["circle", { cx: "12", cy: "12", r: "9" }], ["path", { d: "M12 16v-4M12 8h.01" }]]),
+        );
+        const toastContent = node("span", "fp-toast__content");
+        toastContent.append(node("span", "toast__message", notice.message));
+        el.append(toastIcon, toastContent);
         elements.toastStack.append(el);
         // First mount: trigger Enter on next frame so the animation starts
         // after the element is in the layout.
@@ -1522,6 +1585,7 @@
     if (!state.profileOpen) {
       // Closing: if we've ever opened, keep the element mounted for the exit animation.
       trigger.setAttribute("aria-expanded", "false");
+      menu.parentElement?.classList.remove("is-open");
       if (profileMenuRendered.open) {
         profileMenuRendered.open = false;
         clear(menu);
@@ -1550,6 +1614,7 @@
     // Opening: cancel any pending exit, then render content.
     menu.classList.remove("blp-exit");
     menu.hidden = false;
+    menu.parentElement?.classList.add("is-open");
     trigger.setAttribute("aria-expanded", "true");
     const avatar = trigger.querySelector(".profile-trigger__avatar");
     const username = state.user?.username;
@@ -1557,23 +1622,29 @@
       avatar.textContent = username ? username.slice(0, 1).toUpperCase() : "?";
     }
     clear(menu);
-    const menuHeader = node("div", "profile-menu__header");
-    menuHeader.append(node("span", "eyebrow", state.sessionToken ? "SIGNED IN" : "LOCAL ACCESS"));
+    const menuHeader = node("div", "fp-dropdown__label");
+    menuHeader.append(node("span", "", state.sessionToken ? "SIGNED IN" : "LOCAL ACCESS"));
     if (state.sessionToken && state.user) {
-      menuHeader.append(node("strong", "profile-menu__username", safeString(state.user.username, "User")));
+      menuHeader.append(node("strong", "fp-text-mono", safeString(state.user.username, "User")));
     } else {
-      menuHeader.append(node("strong", "profile-menu__username", "Not signed in"));
+      menuHeader.append(node("strong", "fp-text-mono", "Not signed in"));
     }
     menu.append(menuHeader);
     if (state.authNotice) {
-      menu.append(node("p", "profile-menu__notice", state.authNotice));
+      const notice = node("div", "fp-alert fp-alert--warning");
+      const noticeIcon = node("span", "fp-alert__icon");
+      noticeIcon.append(icon("", [["path", { d: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }]]));
+      const noticeContent = node("div", "fp-alert__content");
+      noticeContent.append(node("p", "", state.authNotice));
+      notice.append(noticeIcon, noticeContent);
+      menu.append(notice);
     }
-    menu.append(node("div", "profile-menu__divider"));
+    menu.append(node("div", "fp-dropdown__divider"));
     if (state.sessionToken) {
       const profile = menuButton("View profile", "profile-view");
       const loggingOut = state.busyAction === "logout";
       const logoutButton = menuButton(loggingOut ? "Logging out\u2026" : "Log out", "logout");
-      logoutButton.classList.add("menu-item--danger");
+      logoutButton.classList.add("fp-dropdown__item--danger");
       setAttributes(logoutButton, { disabled: loggingOut ? "" : null });
       menu.append(profile, logoutButton);
     } else {
@@ -1588,7 +1659,7 @@
   }
 
   function menuButton(label, action) {
-    const button = node("button", "menu-item", label);
+    const button = node("button", "fp-dropdown__item", label);
     setAttributes(button, { type: "button", role: "menuitem", "data-action": action });
     return button;
   }
@@ -1618,8 +1689,9 @@
       if (modalRendered.kind) {
         modalRendered.kind = null;
         modalRendered.identity = "";
-        const panel = root.querySelector(".modal-backdrop");
+        const panel = root.querySelector(".fp-modal-backdrop");
         if (panel) {
+          panel.classList.remove("is-open");
           panel.classList.remove("blp-enter");
           panel.classList.add("blp-exit");
           window.setTimeout(() => {
@@ -1649,8 +1721,8 @@
     const sameIdentity = modalRendered.identity === modalIdentity(modal);
     if (!(sameKind && sameIdentity)) {
       clear(root);
-      const backdrop = node("div", "modal-backdrop");
-      const panel = node("section", "modal-panel");
+      const backdrop = node("div", "fp-modal-backdrop is-open");
+      const panel = node("section", "fp-modal");
       setAttributes(panel, { role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title" });
       // BLP TILE: no chrome. Dismissal = backdrop click + Escape +
       // a content-level action (the secret modal exposes a "Done" button).
@@ -1672,7 +1744,7 @@
       });
     } else {
       // Same modal, same content identity: update busy state and error in place.
-      const panel = root.querySelector(".modal-panel");
+      const panel = root.querySelector(".fp-modal");
       if (panel) {
         // Re-render content for busy/error updates.
         clear(panel);
@@ -1687,14 +1759,30 @@
     }
   }
 
+  function modalHeader(eyebrow, title, description) {
+    const header = node("div", "fp-modal__header");
+    const copy = node("div", "fp-stack fp-stack--tight");
+    copy.append(
+      node("p", "fp-kicker", eyebrow),
+      setAttributes(node("h2", "fp-modal__title", title), { id: "modal-title" }),
+      node("p", "fp-text-sm fp-text-muted", description),
+    );
+    header.append(copy);
+    return header;
+  }
+
   function renderAuthModal(panel, kind) {
     const isLogin = kind === "login";
     const title = isLogin ? "Log in" : "Create your account";
     const description = isLogin
       ? "Log in with your username and password."
       : "Choose a username and password to create your local account.";
-    panel.append(node("p", "eyebrow", isLogin ? "EXISTING ACCOUNT" : "NEW ACCOUNT"), setAttributes(node("h2", "modal-title", title), { id: "modal-title" }), node("p", "modal-description", description));
-    const form = node("form", "modal-form");
+    const body = node("div", "fp-modal__body");
+    panel.append(
+      modalHeader(isLogin ? "EXISTING ACCOUNT" : "NEW ACCOUNT", title, description),
+      body,
+    );
+    const form = node("form", "fp-stack");
     setAttributes(form, { "data-form": isLogin ? "login" : "signup", novalidate: "" });
     const prefix = isLogin ? "login" : "signup";
     form.append(
@@ -1710,25 +1798,31 @@
         isLogin ? "current-password" : "new-password",
       ),
     );
-    const submit = node("button", "button button--primary button--full", state.modal.busy ? "Working\u2026" : isLogin ? "Log in" : "Sign up");
+    const submit = node("button", "fp-btn fp-btn--primary fp-btn--block", state.modal.busy ? "Working\u2026" : isLogin ? "Log in" : "Sign up");
     setAttributes(submit, { type: "submit", disabled: state.modal.busy ? "" : null });
     form.append(submit);
     if (state.modal.error) {
       form.append(formError(state.modal.error));
     }
-    panel.append(form);
+    body.append(form);
   }
 
   function renderSecretModal(panel) {
-    panel.append(node("p", "eyebrow", "SAVE THIS KEY"), setAttributes(node("h2", "modal-title", state.modal.title), { id: "modal-title" }), node("p", "modal-description", state.modal.description));
-    const warning = node("div", "secret-warning");
-    warning.append(node("strong", "secret-warning__title", "Returned only once"), node("p", "secret-warning__copy", "The server will not return this plaintext key again. This browser keeps a local copy so you can copy it again from the workspace."));
-    const secret = node("code", "secret-value", state.modal.secret);
+    const body = node("div", "fp-modal__body");
+    const warning = node("div", "fp-alert fp-alert--warning");
+    const warningContent = node("div", "fp-alert__content");
+    warningContent.append(
+      node("div", "fp-alert__title", "Returned only once"),
+      node("p", "", "The server will not return this plaintext key again. This browser keeps a local copy so you can copy it again from the workspace."),
+    );
+    warning.append(warningContent);
+    const secret = node("pre", "fp-code-block");
+    secret.append(node("code", "", state.modal.secret));
     setAttributes(secret, { tabindex: "0", "aria-label": "New inference API key" });
-    const copy = actionButton("Copy key", "copy-secret", "button button--primary");
-    const actions = node("div", "modal-actions");
-    actions.append(copy, actionButton("I saved it", "close-modal", "button button--ghost"));
-    panel.append(warning, secret, actions);
+    body.append(warning, secret);
+    const footer = node("div", "fp-modal__footer");
+    footer.append(actionButton("Copy key", "copy-secret", "fp-btn fp-btn--primary"), actionButton("I saved it", "close-modal", "fp-btn fp-btn--ghost"));
+    panel.append(modalHeader("SAVE THIS KEY", state.modal.title, state.modal.description), body, footer);
   }
 
   function renderLimitsModal(panel) {
@@ -1737,28 +1831,25 @@
     const targetLabel = isKey ? state.modal.keyLabel : state.modal.workspaceName;
     const title = isKey ? `Edit limits — ${targetLabel || "Unlabeled key"}` : `Edit workspace limits — ${targetLabel}`;
     const description = "Uncheck a period to leave it unchanged. Check a period and leave the input blank to clear its limit. Check a period and enter a positive integer to set it.";
-    panel.append(
-      node("p", "eyebrow", eyebrow),
-      setAttributes(node("h2", "modal-title", title), { id: "modal-title" }),
-      node("p", "modal-description", description),
-    );
-    const form = node("form", "modal-form limits-form");
+    const body = node("div", "fp-modal__body");
+    panel.append(modalHeader(eyebrow, title, description), body);
+    const form = node("form", "fp-stack");
     setAttributes(form, {
       "data-form": isKey ? "edit-key-limits" : "edit-workspace-limits",
       novalidate: "",
     });
     const idPrefix = isKey ? "edit-key-limit" : "edit-ws-limit";
     form.append(limitsField(idPrefix, state.modal.currentLimits));
-    const actions = node("div", "modal-actions");
-    const cancel = actionButton("Cancel", "close-modal", "button button--ghost");
-    const submit = node("button", "button button--primary", state.modal.busy ? "Saving\u2026" : "Save limits");
+    const footer = node("div", "fp-modal__footer");
+    const cancel = actionButton("Cancel", "close-modal", "fp-btn fp-btn--ghost");
+    const submit = node("button", "fp-btn fp-btn--primary", state.modal.busy ? "Saving\u2026" : "Save limits");
     setAttributes(submit, { type: "submit", disabled: state.modal.busy ? "" : null });
-    actions.append(cancel, submit);
-    form.append(actions);
+    footer.append(cancel, submit);
+    form.append(footer);
     if (state.modal.error) {
       form.append(formError(state.modal.error));
     }
-    panel.append(form);
+    body.append(form);
   }
 
   function openAuthModal(kind) {
@@ -2112,7 +2203,7 @@
     if (!keyId) {
       return;
     }
-    const label = button.closest("tr")?.querySelector(".key-label")?.textContent || "this key";
+    const label = button.closest("tr")?.querySelector(".fp-text-mono")?.textContent || "this key";
     if (!window.confirm(`Revoke ${label} from ${workspaceName}? This cannot be undone.`)) {
       return;
     }
@@ -2366,7 +2457,7 @@
     if (!target) {
       return;
     }
-    if (state.modal && target.classList.contains("modal-backdrop")) {
+    if (state.modal && target.classList.contains("fp-modal-backdrop")) {
       closeModal();
       return;
     }
@@ -2486,7 +2577,7 @@
 
   function renderLive() {
     const view = state.views.live;
-    const wrapper = node("div", "view view--live");
+    const wrapper = node("div", "fp-stack");
     wrapper.append(
       pageHeader(
         "OBSERVABILITY",
@@ -2509,16 +2600,20 @@
     }
 
     if (view.status === "error" && view.error) {
-      const banner = node("div", "live-banner live-banner--error");
-      banner.append(
-        node("span", "live-banner__dot"),
-        node("span", "live-banner__text", "Live refresh failed. Showing the last known values."),
+      const banner = node("div", "fp-alert fp-alert--danger");
+      const bannerIcon = node("span", "fp-alert__icon");
+      bannerIcon.append(icon("", [["path", { d: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }]]));
+      const bannerContent = node("div", "fp-alert__content");
+      bannerContent.append(
+        node("div", "fp-alert__title", "Live refresh failed"),
+        node("p", "", "Showing the last known values."),
         retryButton("retry-view", "Retry now"),
       );
+      banner.append(bannerIcon, bannerContent);
       wrapper.append(banner);
     }
 
-    const stack = node("div", "live-stack");
+    const stack = node("div", "fp-stack");
     stack.append(
       renderLiveEngineCard(view),
       renderLiveInflightCard(view),
@@ -2531,20 +2626,22 @@
   function renderLiveEngineCard(view) {
     const data = isObject(view.data) ? view.data : {};
     const engineData = isObject(data.engine) ? data.engine : {};
-    const card = node("section", "blp-window card live-card live-card--engine");
-    const heading = node("div", "card-heading");
+    const card = node("section", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
     headingCopy.append(
-      node("p", "eyebrow", "ENGINE"),
-      node("h3", "card-title", "Loaded model"),
-      node("p", "card-description", "Active engine and the model it currently has in memory."),
+      node("p", "fp-kicker", "ENGINE"),
+      node("h3", "fp-card__title", "Loaded model"),
+      node("p", "fp-text-sm fp-text-muted", "Active engine and the model it currently has in memory."),
     );
     const processBadge = statusBadge(Boolean(engineData.running), "Running", "Stopped");
     setAttributes(processBadge, { "aria-label": engineData.running ? "Engine is running" : "Engine is stopped" });
     heading.append(headingCopy, processBadge);
     card.append(heading);
 
-    const list = node("dl", "status-list");
+    const cardBody = node("div", "fp-card__body");
+    card.append(cardBody);
+    const list = node("dl", "fp-kv");
     const fields = [
       ["Engine", safeString(engineData.engine, "\u2014")],
       ["Model", safeString(engineData.model, "no model loaded")],
@@ -2553,10 +2650,10 @@
       ["Uptime", humanizeUptime(engineData.uptime_seconds)],
     ];
     fields.forEach(([label, value]) => {
-      list.append(node("dt", "status-list__term", label));
-      list.append(node("dd", "status-list__value", value));
+      list.append(node("dt", "", label));
+      list.append(node("dd", "", value));
     });
-    card.append(list);
+    cardBody.append(list);
     return card;
   }
 
@@ -2566,24 +2663,26 @@
     const count = Number(inflight.count) || 0;
     const requests = Array.isArray(inflight.requests) ? inflight.requests : [];
 
-    const card = node("section", "blp-window card live-card live-card--inflight");
-    const heading = node("div", "card-heading");
+    const card = node("section", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
     headingCopy.append(
-      node("p", "eyebrow", "TRAFFIC"),
-      node("h3", "card-title", "In-flight requests"),
-      node("p", "card-description", "Active inference calls currently being processed right now."),
+      node("p", "fp-kicker", "TRAFFIC"),
+      node("h3", "fp-card__title", "In-flight requests"),
+      node("p", "fp-text-sm fp-text-muted", "Active inference calls currently being processed right now."),
     );
-    const badge = node("span", count > 0 ? "status-badge status-badge--accent" : "count-badge");
+    const badge = node("span", count > 0 ? "fp-badge fp-badge--accent" : "fp-badge");
     setAttributes(badge, {
       "aria-label": `${count} ${count === 1 ? "request" : "requests"} in flight`,
     });
     badge.append(node("span", "", String(count)));
     heading.append(headingCopy, badge);
     card.append(heading);
+    const cardBody = node("div", "fp-card__body fp-stack");
+    card.append(cardBody);
 
     if (!requests.length) {
-      card.append(
+      cardBody.append(
         emptyState(
           "No requests in flight",
           "Inference is idle right now. New calls will appear here as they arrive.",
@@ -2592,10 +2691,10 @@
       return card;
     }
 
-    const wrap = node("div", "table-wrap");
-    const table = node("table", "data-table data-table--live-inflight");
+    const wrap = node("div", "fp-table-wrap");
+    const table = node("table", "fp-table");
     setAttributes(table, { "aria-label": "In-flight inference requests" });
-    table.append(node("caption", "sr-only", "In-flight inference requests"));
+    table.append(node("caption", "fp-sr-only", "In-flight inference requests"));
     const head = node("thead");
     const headRow = node("tr");
     ["User", "Workspace", "Model", "Endpoint", "Elapsed"].forEach((label) => headRow.append(node("th", "", label)));
@@ -2606,17 +2705,17 @@
       const elapsedText = Number.isFinite(elapsed) ? `${elapsed.toFixed(1)}s` : "\u2014";
       const row = node("tr");
       row.append(
-        node("td", "model-name", safeString(req?.user, "\u2014")),
+        node("td", "fp-text-mono", safeString(req?.user, "\u2014")),
         node("td", "", safeString(req?.workspace, "\u2014")),
-        node("td", "model-name", safeString(req?.model, "\u2014")),
+        node("td", "fp-text-mono", safeString(req?.model, "\u2014")),
         node("td", "", safeString(req?.endpoint, "\u2014")),
-        node("td", "numeric-cell", elapsedText),
+        node("td", "fp-table__num", elapsedText),
       );
       body.append(row);
     });
     table.append(head, body);
     wrap.append(table);
-    card.append(wrap);
+    cardBody.append(wrap);
     return card;
   }
 
@@ -2624,26 +2723,28 @@
     const data = isObject(view.data) ? view.data : {};
     const models = Array.isArray(data.models) ? data.models : [];
 
-    const card = node("section", "blp-window card live-card live-card--models");
-    const heading = node("div", "card-heading");
+    const card = node("section", "blp-window fp-card fp-card--flat");
+    const heading = node("div", "fp-card__header");
     const headingCopy = node("div");
     headingCopy.append(
-      node("p", "eyebrow", "CALL TOTALS"),
-      node("h3", "card-title", "Model calls"),
-      node("p", "card-description", "Cumulative inference calls and tokens recorded for each model."),
+      node("p", "fp-kicker", "CALL TOTALS"),
+      node("h3", "fp-card__title", "Model calls"),
+      node("p", "fp-text-sm fp-text-muted", "Cumulative inference calls and tokens recorded for each model."),
     );
     heading.append(headingCopy);
     card.append(heading);
+    const cardBody = node("div", "fp-card__body fp-stack");
+    card.append(cardBody);
 
     if (!models.length) {
-      card.append(node("p", "muted-copy live-empty", "No inference calls recorded yet."));
+      cardBody.append(node("p", "fp-text-sm fp-text-muted", "No inference calls recorded yet."));
       return card;
     }
 
-    const wrap = node("div", "table-wrap table-wrap--usage");
-    const table = node("table", "data-table");
+    const wrap = node("div", "fp-table-wrap");
+    const table = node("table", "fp-table");
     setAttributes(table, { "aria-label": "Model call totals" });
-    table.append(node("caption", "sr-only", "Model call totals"));
+    table.append(node("caption", "fp-sr-only", "Model call totals"));
     const head = node("thead");
     const headRow = node("tr");
     ["Model", "Requests", "Total tokens"].forEach((label) => headRow.append(node("th", "", label)));
@@ -2652,15 +2753,15 @@
     models.forEach((entry) => {
       const row = node("tr");
       row.append(
-        node("td", "model-name", safeString(entry?.model, "\u2014")),
-        node("td", "numeric-cell", formatNumber(entry?.requests)),
-        node("td", "numeric-cell", formatNumber(entry?.total_tokens)),
+        node("td", "fp-text-mono", safeString(entry?.model, "\u2014")),
+        node("td", "fp-table__num", formatNumber(entry?.requests)),
+        node("td", "fp-table__num", formatNumber(entry?.total_tokens)),
       );
       body.append(row);
     });
     table.append(head, body);
     wrap.append(table);
-    card.append(wrap);
+    cardBody.append(wrap);
     return card;
   }
 

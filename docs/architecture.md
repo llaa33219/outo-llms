@@ -91,7 +91,7 @@ client                outo-llms API server                EngineManager       en
 
 The root request, `GET /`, serves the dependency-free GUI from `server/ui/static/`; named assets are available at `/ui/<name>`, and Swagger UI remains at `/docs`.
 
-The GUI's container layout follows **BLP TILE**, the design language in [`style.md`](../style.md) at the repository root: every panel is a window with a 4px border and 4px gaps, modals and toasts float, and window enter/exit animations follow its rules. The inner visual system (dark console palette, typography, components) lives in `style.css`; BLP TILE governs containers only.
+The GUI's container layout follows **BLP TILE**, the design language in [`style.md`](../style.md) at the repository root: every panel is a window with a 4px border and 4px gaps, modals and toasts float, and window enter/exit animations follow its rules. The inner visual system is the FlatPlanet component library, vendored unmodified as `flatplanet-tokens.css`, `flatplanet-base.css`, `flatplanet-elevation.css`, `flatplanet-components.css`, and `flatplanet-components-2.css` under `server/ui/static/` and loaded in that order; `style.css` adds only the BLP TILE window layer and app glue. BLP TILE governs containers only.
 
 Two auth dependencies live in `server/deps.py`:
 

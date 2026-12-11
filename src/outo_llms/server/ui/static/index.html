@@ -1,42 +1,87 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>outo-llms</title>
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("flatplanet-theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (_error) {
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/ui/flatplanet-tokens.css">
+  <link rel="stylesheet" href="/ui/flatplanet-base.css">
+  <link rel="stylesheet" href="/ui/flatplanet-elevation.css">
+  <link rel="stylesheet" href="/ui/flatplanet-components.css">
+  <link rel="stylesheet" href="/ui/flatplanet-components-2.css">
   <link rel="stylesheet" href="/ui/style.css">
   <script src="/ui/app.js" defer></script>
 </head>
 <body>
   <div class="blp-tiling-space" id="tiling-space">
-    <header class="topbar blp-window" id="topbar" data-blp-window="dynamic">
-      <div class="topbar__inner">
-        <button class="wordmark" type="button" data-action="view" data-view="models" aria-label="Go to models">
-          <img class="wordmark__logo" src="/ui/logo.svg" alt="outo-llms">
+    <header class="blp-window topbar-window" id="topbar" data-blp-window="dynamic">
+      <div class="fp-navbar">
+        <button class="fp-navbar__brand app-brand" type="button" data-action="view" data-view="models" aria-label="Go to models">
+          <img src="/ui/logo.svg" alt="outo-llms">
         </button>
-        <nav class="primary-nav" id="main-nav" aria-label="Main navigation" role="tablist">
-          <button class="nav-tab" type="button" role="tab" data-action="view" data-view="models" aria-selected="true">Models</button>
-          <button class="nav-tab" type="button" role="tab" data-action="view" data-view="workspaces" aria-selected="false">Workspaces</button>
-          <button class="nav-tab" type="button" role="tab" data-action="view" data-view="live" aria-selected="false">Live</button>
-          <button class="nav-tab" type="button" role="tab" data-action="view" data-view="status" aria-selected="false">Server status</button>
+        <nav class="fp-navbar__links" id="main-nav" aria-label="Main navigation" role="tablist">
+          <button class="fp-navbar__link" type="button" role="tab" data-action="view" data-view="models" aria-selected="true">Models</button>
+          <button class="fp-navbar__link" type="button" role="tab" data-action="view" data-view="workspaces" aria-selected="false">Workspaces</button>
+          <button class="fp-navbar__link" type="button" role="tab" data-action="view" data-view="live" aria-selected="false">Live</button>
+          <button class="fp-navbar__link" type="button" role="tab" data-action="view" data-view="status" aria-selected="false">Server status</button>
         </nav>
-        <div class="profile-anchor">
-          <button class="profile-trigger" id="profile-trigger" type="button" data-action="toggle-profile" aria-haspopup="true" aria-expanded="false">
-            <span class="profile-trigger__avatar" aria-hidden="true">?</span>
-            <span class="profile-trigger__label">Profile</span>
-            <span class="profile-trigger__chevron" aria-hidden="true"></span>
+        <div class="fp-navbar__actions">
+          <button type="button" class="fp-btn fp-btn--sub fp-btn--sm fp-btn--icon" id="theme-toggle" aria-label="Toggle dark theme" aria-pressed="false">
+            <svg class="theme-toggle__sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="theme-toggle__moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
           </button>
-          <div class="profile-menu blp-window blp-window--fixed-floating" id="profile-menu" role="menu" hidden></div>
+          <div class="fp-dropdown profile-anchor">
+            <button class="fp-btn fp-btn--sub fp-btn--sm" id="profile-trigger" type="button" data-action="toggle-profile" aria-haspopup="true" aria-expanded="false">
+              <span class="fp-avatar fp-avatar--sm profile-trigger__avatar" aria-hidden="true">?</span>
+              Profile
+            </button>
+            <div class="fp-dropdown__menu fp-dropdown__menu--right" id="profile-menu" role="menu" hidden></div>
+          </div>
         </div>
       </div>
     </header>
 
-    <section class="view-root blp-window" id="view-root" aria-live="polite"></section>
+    <section class="blp-window view-root" id="view-root" aria-live="polite"></section>
   </div>
 
-  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+  <div class="fp-toast-region" id="toast-stack" aria-live="polite"></div>
 
-  <div class="modal-root blp-window blp-window--full-floating" id="modal-root" hidden></div>
+  <div id="modal-root" hidden></div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("theme-toggle");
+      if (!toggle) {
+        return;
+      }
+      toggle.addEventListener("click", function () {
+        var root = document.documentElement;
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem("flatplanet-theme", next);
+        } catch (_error) {
+        }
+        toggle.setAttribute("aria-pressed", String(next === "dark"));
+      });
+    })();
+  </script>
 </body>
 </html>
