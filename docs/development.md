@@ -8,7 +8,7 @@ This page describes how to set up a development environment, the project's codin
 outo-llms/
 ├── pyproject.toml         hatchling build, dependencies, console script entry point
 ├── README.md              short introduction with link to docs/
-├── .github/workflows/     release automation (PyPI trusted publishing)
+├── .gitlab-ci.yml         release automation (PyPI trusted publishing)
 ├── src/
 │   └── outo_llms/         all package source
 └── docs/                  user documentation
@@ -143,9 +143,9 @@ class ExampleAdapter(EngineAdapter):
 
 ## Releases
 
-Releases are published to PyPI by GitHub Actions using **trusted publishing** (OIDC). No PyPI API token is stored anywhere; PyPI authenticates the repository directly. The workflow lives at `.github/workflows/release.yml` and runs when a `v*` tag is pushed: it builds the sdist and wheel with Hatchling, then publishes them with `pypa/gh-action-pypi-publish` under an `id-token: write` permission.
+Releases are published to PyPI by the GitLab CI/CD pipeline in `.gitlab-ci.yml` using **trusted publishing** (OIDC). No PyPI API token is stored anywhere; PyPI authenticates the pipeline directly. The pipeline runs when a `v*` tag is pushed: the `build` job builds the sdist and wheel with `python -m build` (Hatchling), and the `publish` job uploads them with `twine` through OIDC trusted publishing (`PYPI_ID_TOKEN` with audience `pypi`, environment `pypi`).
 
-One-time PyPI setup (maintainer): register a *pending publisher* at <https://pypi.org/manage/account/publishing/> with owner `llaa33219`, repository `outo-llms`, workflow name `release.yml`, and no environment. The first release then creates the PyPI project automatically.
+One-time PyPI setup (maintainer): add a **GitLab CI/CD** trusted publisher for the `outo-llms` project on PyPI (or at <https://pypi.org/manage/account/publishing/> if the project does not exist yet) with namespace `llaa33219`, project name `outo-llms`, top-level pipeline file path `.gitlab-ci.yml`, and environment name `pypi`.
 
 Cutting a release:
 
